@@ -51,7 +51,8 @@
         }
 
         window.addEventListener('load', () => {
-            navigator.serviceWorker.register('/sw.js').then((reg) => {
+            // 사이트가 하위 폴더(GitHub Pages 의 /1-2comunity/)에 있어도 그 폴더 기준으로 등록한다
+            navigator.serviceWorker.register((window.GMW_BASE || '/') + 'sw.js', { scope: window.GMW_BASE || '/' }).then((reg) => {
                 if (reg.waiting) offerUpdate(reg.waiting);
                 reg.addEventListener('updatefound', () => {
                     const w = reg.installing;

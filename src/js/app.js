@@ -2690,7 +2690,7 @@
         const BG_DARK_DIM_KEY = 'hanilgo_bg_dark_dim';
         const BG_DARK_DIM_DEFAULT = 35;
         const BACKGROUND_PRESETS = {
-            default2: { light: '/assets/bg-preset2-light.webp', dark: '/assets/bg-preset2-dark.webp' }
+            default2: { light: (window.GMW_BASE || '/') + 'assets/bg-preset2-light.webp', dark: (window.GMW_BASE || '/') + 'assets/bg-preset2-dark.webp' }
         };
         function openBgDB() {
             return new Promise((resolve, reject) => {

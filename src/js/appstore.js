@@ -26,6 +26,7 @@
         // (Supabase 는 Firebase 로그인 여부를 몰라 서버에서 걸러낼 수 없으므로 화면에서만 숨기는 정책이다.)
         // 선생님 계정에도 같은 카테고리를 숨긴다(학생 계정에서만 보임).
         const AS_MEMBER_ONLY_CATEGORIES = ['게임', '엔터테인먼트'];
+        const AS_BASE = window.GMW_BASE || '/'; // 사이트 기준 경로(루트 "/" 또는 GitHub Pages 의 "/1-2comunity/") - index.html <head> 에서 정한다
         const asIsTeacher = () => { try { return !!(AUTH().isTeacher && AUTH().isTeacher()); } catch (e) { return false; } };
         const asHidesRestricted = () => !AUTH().user() || asIsTeacher(); // 게스트 또는 선생님
         const asCanSee = (app) => !asHidesRestricted() || !AS_MEMBER_ONLY_CATEGORIES.includes(app.category);
@@ -243,7 +244,7 @@
                     </div>
                     ${extBox}
                     <div class="as-desc-full">${asEsc(app.description || '설명이 없어요.').replace(/\n/g, '<br>')}</div>
-                    <div class="as-link-row">주소 <code>${asEsc(location.origin)}/app/${asEsc(app.id)}</code></div>
+                    <div class="as-link-row">주소 <code>${asEsc(location.origin + AS_BASE)}app/${asEsc(app.id)}</code></div>
                     ${versions.length ? `<h3 class="as-section-title" style="margin-top:22px;">업데이트 기록</h3><div class="as-versions">${versions.map(v => `<div class="as-version"><b>v${asEsc(v.version)}</b><span>${asFmtDate(v.created_at)}</span><p>${asEsc(v.changelog || '').replace(/\n/g, '<br>') || '<i>변경 내용 없음</i>'}</p></div>`).join('')}</div>` : ''}
                 </div>`;
         }
@@ -693,16 +694,16 @@
             } catch (e) { alert('파일을 내려받지 못했어요. 잠시 후 다시 시도해주세요.'); }
         }
         async function asCopyLink(app) {
-            const url = `${location.origin}/app/${app.id}`;
+            const url = `${location.origin}${AS_BASE}app/${app.id}`;
             try { await navigator.clipboard.writeText(url); alert('링크가 복사됐어요!\n' + url); }
             catch (e) { prompt('링크를 복사하세요', url); }
         }
 
         // ---------------------------------------------------------------- 화면 전환 / 주소(/app/<id>) 처리
         function asPathFor(state) {
-            if (state.view === 'detail' && state.appId) return `/app/${state.appId}`;
-            if (state.view === 'run' && state.appId) return `/app/${state.appId}/run`;
-            return '/';
+            if (state.view === 'detail' && state.appId) return `${AS_BASE}app/${state.appId}`;
+            if (state.view === 'run' && state.appId) return `${AS_BASE}app/${state.appId}/run`;
+            return AS_BASE;
         }
         function asNavigate(state, push) {
             AS.view = state.view; AS.appId = state.appId || null; AS.form = state.form || null;
@@ -738,7 +739,7 @@
             else if (act === 'home') asNavigate({ view: 'list' }, true);
             else if (act === 'detail') asNavigate({ view: 'detail', appId: id }, true);
             else if (act === 'run') asNavigate({ view: 'run', appId: id }, true);
-            else if (act === 'newtab') window.open(`/app/${id}/run`, '_blank', 'noopener');
+            else if (act === 'newtab') window.open(`${AS_BASE}app/${id}/run`, '_blank', 'noopener');
             else if (act === 'fullscreen') { const f = document.getElementById('as-run-stage'); if (f && f.requestFullscreen) f.requestFullscreen().catch(() => {}); }
             else if (act === 'cat') {
                 AS.cat = el.dataset.cat;
@@ -773,18 +774,20 @@
             window.switchTab('appstore');
             asNavigate({ view: 'list' }, true);
         };
-        // 다른 탭으로 나가면 주소를 / 로 되돌린다(새로고침했을 때 앱 화면으로 되돌아가지 않도록)
+        // 다른 탭으로 나가면 주소를 사이트 첫 주소(AS_BASE)로 되돌린다(새로고침했을 때 앱 화면으로 되돌아가지 않도록)
         (function wrapSwitchTab() {
             const orig = window.switchTab;
             if (typeof orig !== 'function') return;
             window.switchTab = function (tabId) {
-                if (tabId !== 'appstore' && /^\/app\//.test(location.pathname)) { try { history.replaceState(null, '', '/'); } catch (e) {} AS.runFrame = null; AS.runAppId = null; document.title = AS_BASE_TITLE; }
+                if (tabId !== 'appstore' && asParseRoute()) { try { history.replaceState(null, '', AS_BASE); } catch (e) {} AS.runFrame = null; AS.runAppId = null; document.title = AS_BASE_TITLE; }
                 return orig.apply(this, arguments);
             };
         })();
 
         function asParseRoute() {
-            const m = location.pathname.match(/^\/app\/([a-z0-9]{6,12})(\/run)?\/?$/);
+            const p = location.pathname;
+            if (!p.startsWith(AS_BASE)) return null;
+            const m = p.slice(AS_BASE.length).match(/^app\/([a-z0-9]{6,12})(\/run)?\/?$/);
             return m ? { view: m[2] ? 'run' : 'detail', appId: m[1] } : null;
         }
         window.addEventListener('popstate', () => {

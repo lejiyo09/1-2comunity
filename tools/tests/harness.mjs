@@ -128,8 +128,19 @@ export const createClient = () => chain('');
 
 export async function bootApp(opts = {}) {
   const { viewport = { width: 1280, height: 900 }, waitMs = 1500, extraRoutes = null } = opts;
+  // opts.ghPages = '/1-2comunity/': GitHub Pages 처럼 그 하위 폴더에서만 파일을 주고, 재작성 규칙 없이 없는 주소는 404.html(상태 404)
+  const ghBase = opts.ghPages || null;
   const server = http.createServer((q, r) => {
-    const p = decodeURIComponent(q.url.split('?')[0]);
+    let p = decodeURIComponent(q.url.split('?')[0]);
+    if (ghBase) {
+      const notFound = () => { r.writeHead(404, { 'content-type': MIME['.html'] }); r.end(fs.readFileSync(path.join(ROOT, '404.html'))); };
+      if (!p.startsWith(ghBase)) return notFound();
+      p = '/' + p.slice(ghBase.length);
+      if (p.endsWith('/')) p += 'index.html';
+      const f = path.join(ROOT, p);
+      if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return notFound();
+      r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }); return r.end(fs.readFileSync(f));
+    }
     const spa = p === '/' || p === '/index.html' || /^\/app\//.test(p);
     const f = path.join(ROOT, spa ? 'index.html' : p);
     if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end('nf'); }
@@ -152,9 +163,10 @@ export async function bootApp(opts = {}) {
   const errors = [], logs = [];
   page.on('pageerror', (e) => errors.push('PAGEERROR ' + e.message));
   page.on('console', (m) => { logs.push(m.type() + ': ' + m.text()); if (m.type() === 'error' && !/Failed to load resource|net::ERR|ERR_FAILED|NOT_FOUND/.test(m.text())) errors.push('CONSOLE ' + m.text().slice(0, 200)); });
-  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  await page.goto(origin + (ghBase || '/') + (opts.startPath || ''));
   await page.waitForTimeout(waitMs);
-  return { page, browser, server, errors, logs, ctx, close: async () => { await browser.close(); server.close(); } };
+  return { page, browser, server, errors, logs, ctx, origin, close: async () => { await browser.close(); server.close(); } };
 }
 
 export function assert(c, m) { if (!c) { console.error('FAIL: ' + m); process.exitCode = 1; throw new Error('FAIL: ' + m); } console.log('ok -', m); }
