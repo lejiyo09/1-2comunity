@@ -5,11 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>페이지를 찾을 수 없어요</title>
 <script>
-    // 호스팅(Render 등)에 "/app/* → /index.html 재작성" 규칙이 없을 때의 안전장치:
-    // /app/<id> 주소로 들어온 요청이면 메인 화면으로 보내면서, 원래 주소를 ?gmw_route= 로 넘긴다(index.html 이 주소창을 복원한다).
+    // 호스팅(GitHub Pages 등)에 "app/* → index.html 재작성" 규칙이 없을 때의 안전장치:
+    // <기준>/app/<id> 주소로 들어온 요청이면 그 기준 폴더의 메인 화면으로 보내면서, 원래 주소를 ?gmw_route= 로 넘긴다(index.html 이 주소창을 복원한다).
+    // 기준 폴더는 루트("/")일 수도, GitHub Pages 처럼 "/1-2comunity/"일 수도 있다.
     (function () {
-        var p = location.pathname;
-        if (/^\/app\/[a-z0-9]{6,12}(\/run)?\/?$/.test(p)) location.replace('/?gmw_route=' + encodeURIComponent(p));
+        var p = location.pathname, m = p.match(/^(.*\/)app\/([a-z0-9]{6,12}(?:\/run)?)\/?$/);
+        if (m) { location.replace(m[1] + '?gmw_route=' + encodeURIComponent('app/' + m[2])); return; }
+        // 그 밖의 없는 주소: "홈으로" 링크가 기준 폴더를 가리키게(GitHub Pages 프로젝트 사이트는 주소 첫 폴더가 기준)
+        window.__gmwHome = /\.github\.io$/.test(location.hostname) && /^\/[^\/]+\//.test(p) ? p.match(/^\/[^\/]+\//)[0] : '/';
     })();
 </script>
 <style>
@@ -21,7 +24,8 @@
     <div>
         <div style="font-size:48px;">🧭</div>
         <h1 style="font-size:20px;">페이지를 찾을 수 없어요</h1>
-        <p><a href="/">홈으로 돌아가기</a></p>
+        <p><a href="/" id="home-link">홈으로 돌아가기</a></p>
+        <script>try { document.getElementById('home-link').href = window.__gmwHome || '/'; } catch (e) {}</script>
     </div>
 </body>
 </html>

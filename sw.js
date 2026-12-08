@@ -8,7 +8,7 @@
 // 다운된 상태에서 처음 접속) 오프라인 캐시에 저장된 게 아무것도 없어서 대신 보여줄 화면 자체가 없다.
 // 앱 파일 내용으로 만든 버전 - tools/build 가 빌드할 때 자동으로 넣는다(index.html 의 <meta name="app-version"> 과 같은 값). 직접 고치지 말 것.
 // 배포로 이 값이 바뀌면 브라우저가 새 서비스워커를 설치해 대기시키고, 화면에 "새 버전이 준비되었습니다 [업데이트]" 알림이 뜬다(js/app-update.js).
-const APP_VERSION = 'd0d99bf3e4a9';
+const APP_VERSION = 'd40f23ed74de';
 const CACHE_NAME = 'appshell-' + APP_VERSION; // 버전마다 앱 셸을 새로 저장하고, 교체되면 예전 캐시는 지운다
 // 앱 코드가 불러오는 "외부" 모듈(Firebase·Supabase)과 글꼴은 따로 저장해 둔다. 이게 없으면 오프라인에서 app.js 가 import 단계에서 실패해
 // 앱 전체가 시작되지 못하고 "불러오는 중…"에서 멈춘다. 버전이 고정된 파일이라 앱 셸 이름이 바뀌어도 지우지 않는다.
@@ -51,10 +51,11 @@ async function precacheModuleGraph(cache, startUrl, seen, depth) {
 }
 // 앱 화면을 이루는 파일 전부 - 처음 방문 때 같이 저장해 두면, 그 뒤 오프라인에서도 화면 전체가 열린다.
 const APP_SHELL_URLS = [
+    // 모두 이 sw.js 가 있는 폴더 기준 상대 경로 - 사이트가 루트(/)든 하위 폴더(GitHub Pages 의 /1-2comunity/)든 같은 목록으로 동작한다
     './', './index.html', './manifest.webmanifest',
-    '/css/main.css', '/css/tailwind.css', '/css/planner.css', '/css/mini-widgets.css', '/css/pwa-install.css', '/css/notice-popup.css',
-    '/js/config.js', '/js/app.js', '/js/appstore-zip.js', '/js/appstore.js', '/js/planner.js',
-    '/js/mixtape.js', '/js/home-bridge.js', '/js/pip-bubble.js', '/js/pwa-install.js', '/js/app-update.js', '/js/theme.js'
+    './css/main.css', './css/tailwind.css', './css/planner.css', './css/mini-widgets.css', './css/pwa-install.css', './css/notice-popup.css',
+    './js/config.js', './js/app.js', './js/appstore-zip.js', './js/appstore.js', './js/planner.js',
+    './js/mixtape.js', './js/home-bridge.js', './js/pip-bubble.js', './js/pwa-install.js', './js/app-update.js', './js/theme.js'
 ];
 
 // 새 버전은 설치만 해 두고 기다린다(사용자가 "업데이트"를 누르면 SKIP_WAITING 으로 교체). 처음 설치는 기다리지 않고 바로 시작된다.
